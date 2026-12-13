@@ -12,6 +12,8 @@ auditability and Theme 08 token-efficiency evidence built in.
 key needed; paste a Meko Cloud key in the *Meko connection* tab for the
 real datapack). **Source:** https://github.com/jooyounghun/oncefixed
 
+**Demo video:** https://youtu.be/LDVZNr_cLPE
+
 ## The problem
 
 Support teams re-solve the same issues forever. The fix lives in one agent's
