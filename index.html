@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OnceFixed — fixed once, known by every agent</title>
+<meta name="description" content="A support-desk copilot where Triage, Resolver and Reviewer agents share one Meko datapack, so no ticket is ever solved twice.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%230b6e4f'/%3E%3Ctext x='50' y='72' font-size='62' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'%3E✓%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">✓</div>
+    <div>
+      <h1>OnceFixed</h1>
+      <p>Fixed once, known by every agent</p>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <span id="mode-badge" class="badge badge-mock" title="Context layer in use">Mock context (local)</span>
+    <button id="btn-run-all" class="btn btn-primary">▶ Run full demo (16 tickets)</button>
+    <button id="btn-reset" class="btn">Reset demo</button>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="tab active" data-page="inbox">Ticket inbox</button>
+  <button class="tab" data-page="memory">Memory explorer</button>
+  <button class="tab" data-page="dashboard">Impact dashboard</button>
+  <button class="tab" data-page="settings">Meko connection</button>
+</nav>
+
+<main>
+  <!-- Inbox -->
+  <section id="page-inbox" class="page active">
+    <div class="inbox-layout">
+      <div class="ticket-list-wrap">
+        <div class="list-head">
+          <h2>Inbox — Northwind Cloud support</h2>
+          <p class="muted">Triage searches shared memory <em>before</em> solving. Open a ticket and run the agents.</p>
+          <input id="ticket-search" type="search" placeholder="Search tickets…" aria-label="Search tickets">
+        </div>
+        <ul id="ticket-list" class="ticket-list"></ul>
+      </div>
+      <article id="ticket-detail" class="ticket-detail">
+        <p class="muted empty">Select a ticket to see the three agents work it — with the full decision trace.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- Memory explorer -->
+  <section id="page-memory" class="page">
+    <h2>Memory explorer</h2>
+    <p class="muted">One datapack, three agents. Private memories become shared (collective) memory only after Reviewer approval — that promotion is what makes the next similar ticket instant.</p>
+    <div class="memory-columns">
+      <div>
+        <h3>Shared memory <span id="shared-count" class="count"></span></h3>
+        <div id="shared-memory"></div>
+      </div>
+      <div>
+        <h3>Private memory <span id="private-count" class="count"></span></h3>
+        <div id="private-memory"></div>
+      </div>
+    </div>
+    <h3>Artifacts (versioned fix write-ups)</h3>
+    <div id="artifacts"></div>
+  </section>
+
+  <!-- Dashboard -->
+  <section id="page-dashboard" class="page">
+    <h2>Impact dashboard</h2>
+    <p class="muted">Measured on the tickets actually resolved in this session. Token counts are the context text each agent processed (chars ÷ 4 estimate). Baseline = same tickets with memory disabled, Resolver loading the full runbook corpus. Cost assumes $1.00 per 1M tokens blended.</p>
+    <div id="dashboard-body"></div>
+  </section>
+
+  <!-- Settings -->
+  <section id="page-settings" class="page">
+    <h2>Meko connection</h2>
+    <p>OnceFixed runs fully offline in <strong>mock mode</strong> — same interface, local store — so development and judging never burn the Meko free tier (500 turns total, non-renewing). Paste a Meko Cloud API key to switch the shared context to a real datapack; every agent call then goes through MCP at <code>https://mcp.mekodata.ai/mcp</code>.</p>
+    <form id="meko-form" class="settings-form">
+      <label>Meko API key (starts with <code>mko_tkn_</code>)
+        <input id="meko-key" type="password" autocomplete="off" placeholder="mko_tkn_…">
+      </label>
+      <label>Datapack ID or name
+        <input id="meko-datapack" type="text" placeholder="oncefixed-support">
+      </label>
+      <div class="row">
+        <button type="submit" class="btn btn-primary">Connect to Meko Cloud</button>
+        <button type="button" id="btn-mock" class="btn">Stay in mock mode</button>
+      </div>
+      <p id="meko-status" class="muted" role="status"></p>
+    </form>
+    <h3>How the datapack is used</h3>
+    <table class="usage-table">
+      <thead><tr><th>Meko context part</th><th>OnceFixed use</th><th>MCP tool</th></tr></thead>
+      <tbody>
+        <tr><td>Conversations</td><td>Every ticket thread: customer message + Resolver draft</td><td><code>conversation_create</code>, <code>conversation_add_message</code></td></tr>
+        <tr><td>Memory (private → shared)</td><td>New fixes saved privately, promoted to collective memory after Reviewer approval</td><td><code>memory_add</code>, <code>memory_promote</code></td></tr>
+        <tr><td>Knowledge</td><td>Runbooks + support policy, hybrid-searched for novel tickets</td><td><code>knowledgebase_search</code>, <code>knowledgebase_upload_document</code></td></tr>
+        <tr><td>Context search</td><td>Triage searches memory + knowledge + conversations in one call before solving</td><td><code>context_search</code></td></tr>
+        <tr><td>Decision traces</td><td>Retrievals with scores, matched terms, decisions, flags, tokens — per ticket, nested under the ticket conversation; token spend recorded per resolution</td><td>conversation traces, <code>track_token_usage</code></td></tr>
+        <tr><td>Artifacts</td><td>Versioned fix write-up per resolution</td><td><code>artifact_put</code> / <code>artifact_get</code></td></tr>
+        <tr><td>Postgres in context</td><td>Impact metrics queried in SQL (dashboard shows the query)</td><td>AMP database</td></tr>
+      </tbody>
+    </table>
+  </section>
+</main>
+
+<footer>
+  <p>OnceFixed · ContextCon: Remember Everything (Theme 02 — Agentic support, “Never Solve It Twice”) · Demo data is synthetic. <span id="footer-mode"></span></p>
+</footer>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
